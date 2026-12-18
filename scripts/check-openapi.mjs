@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Fails when served routes, error-code contracts, or list response shapes drift.
-// Run: node scripts/check-openapi.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
@@ -10,8 +8,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 const fail = (msg) => { console.error("openapi check failed: " + msg); process.exit(1); };
 
-// Temporary exceptions are tied to the issues that own the underlying fixes.
-// Remove each entry in the PR that resolves its named issue; do not broaden these.
 const KNOWN_DRIFTS = {
   "#386": {
     deadDocumentedCodes: ["AGENT_STATUS_CONFLICT"],
@@ -36,26 +32,21 @@ function collectTextFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) return collectTextFiles(path);
-    return /\\.(ts|tsx|js|mjs)$/.test(entry.name) ? [readFileSync(path, "utf8")] : [];
-  }).join("\\n");
+    return /\.(ts|tsx|js|mjs)$/.test(entry.name) ? [readFileSync(path, "utf8")] : [];
+  }).join("\n");
 }
 
 export function validateOpenApiContracts({
-  errorCodesSource,
-  docsApi,
-  emittedSources,
-  openapi,
-  paginationRequirements = {},
-  paginationDocFields = [],
-  knownDrifts = {},
+  errorCodesSource, docsApi, emittedSources, openapi,
+  paginationRequirements = {}, paginationDocFields = [], knownDrifts = {},
 }) {
   const problems = [];
-  const defined = new Set([...errorCodesSource.matchAll(/^\\s{2}([A-Z][A-Z0-9_]+):\\s*\\{/gm)].map((m) => m[1]));
+  const defined = new Set([...errorCodesSource.matchAll(/^\s{2}([A-Z][A-Z0-9_]+):\s*\{/gm)].map((m) => m[1]));
   const tableStart = docsApi.indexOf("### Error codes");
-  const tableEnd = tableStart < 0 ? docsApi.length : (docsApi.indexOf("\\n---", tableStart) < 0 ? docsApi.length : docsApi.indexOf("\\n---", tableStart));
-  const errorTable = tableStart < 0 ? "" : docsApi.slice(tableStart, tableEnd);
-  const documented = new Set([...errorTable.matchAll(/\\|\\s*`([A-Z][A-Z0-9_]+)`\\s*\\|/g)].map((m) => m[1]));
-  const referenced = new Set([...emittedSources.matchAll(/\\b[A-Z][A-Z0-9_]+\\b/g)].map((m) => m[0]));
+  const separator = tableStart < 0 ? -1 : docsApi.indexOf("\n---", tableStart);
+  const errorTable = tableStart < 0 ? "" : docsApi.slice(tableStart, separator < 0 ? docsApi.length : separator);
+  const documented = new Set([...errorTable.matchAll(/\|\s*\x60([A-Z][A-Z0-9_]+)\x60\s*\|/g)].map((m) => m[1]));
+  const referenced = new Set([...emittedSources.matchAll(/\b[A-Z][A-Z0-9_]+\b/g)].map((m) => m[0]));
   const deadAllowed = new Set(knownDrifts["#386"]?.deadDocumentedCodes ?? []);
   const missingDocsAllowed = new Set(knownDrifts["#386"]?.missingDocumentationCodes ?? []);
 
@@ -69,8 +60,7 @@ export function validateOpenApiContracts({
 
   const paginationAllowed = knownDrifts["#387"]?.paginationFields ?? {};
   for (const [path, fields] of Object.entries(paginationRequirements)) {
-    const operation = openapi.paths?.[path]?.get;
-    const schema = operation?.responses?.["200"]?.content?.["application/json"]?.schema;
+    const schema = openapi.paths?.[path]?.get?.responses?.["200"]?.content?.["application/json"]?.schema;
     const properties = new Set(Object.keys(schema?.properties ?? {}));
     for (const field of fields) {
       if (!properties.has(field) && !(paginationAllowed[path] ?? []).includes(field)) {
@@ -80,38 +70,31 @@ export function validateOpenApiContracts({
   }
   const paginationDocAllowed = new Set(knownDrifts["#387"]?.paginationDocFields ?? []);
   for (const field of paginationDocFields) {
-    if (!docsApi.includes(field) && !paginationDocAllowed.has(field)) {
-      problems.push("docs/api.md omits pagination field: " + field);
-    }
+    if (!docsApi.includes(field) && !paginationDocAllowed.has(field)) problems.push("docs/api.md omits pagination field: " + field);
   }
   return problems;
 }
 
 function main() {
-  // Run fixture-based regression tests on every CI/local OpenAPI check.
-  const tests = spawnSync(process.execPath, ["--test", join(root, "scripts", "check-openapi.test.mjs")], {
-    cwd: root, encoding: "utf8",
-  });
-  if (tests.status !== 0) fail("checker regression tests failed\\n" + (tests.stdout ?? "") + (tests.stderr ?? ""));
+  const tests = spawnSync(process.execPath, ["--test", join(root, "scripts", "check-openapi.test.mjs")], { cwd: root, encoding: "utf8" });
+  if (tests.status !== 0) fail("checker regression tests failed\n" + (tests.stdout ?? "") + (tests.stderr ?? ""));
 
-  // --- served routes: parse the router chain in index.ts ---
   const src = read("apps/api/src/index.ts");
   const served = new Set();
-  const norm = (p) => p.replace(/\\{[^}]+\\}/g, "{}");
+  const norm = (p) => p.replace(/\{[^}]+\}/g, "{}");
   const add = (m, p) => served.add(m + " " + norm(p));
   for (const m of src.matchAll(/method === "([A-Z]+)" && url === "([^"]+)"/g)) add(m[1], m[2]);
-  for (const m of src.matchAll(/method === "([A-Z]+)" && (\\/\\^[^\\n]*?\\$\\/)\\.test\\(url\\)/g)) {
-    let p = m[2].slice(2, -2).replace(/\\(\\\\\\?\\.\\*\\)\\?/g, "").replace(/\\\\\\//g, "/");
-    const alt = p.match(/\\(([a-z|]+)\\)$/);
+  for (const m of src.matchAll(/method === "([A-Z]+)" && (\/\^[^\n]*?\$\/)\.test\(url\)/g)) {
+    const p = m[2].slice(2, -2).replace(/\(\\\?\.\*\)\?/g, "").replace(/\\\//g, "/");
+    const alt = p.match(/\(([a-z|]+)\)$/);
     const variants = alt ? alt[1].split("|").map((a) => p.replace(alt[0], a)) : [p];
-    for (const v of variants) add(m[1], v.replace(/\\[\\^\\/\\]\\+/g, "{}"));
+    for (const v of variants) add(m[1], v.replace(/\[\^\/\]\+/g, "{}"));
   }
   if (served.size === 0) fail("no served routes found; router format changed, update this script");
 
-  // --- documented routes ---
   let doc;
   try { doc = JSON.parse(read("openapi/openapi.json")); } catch (e) { fail("openapi/openapi.json does not parse: " + e.message); }
-  if (!/^3\\./.test(doc.openapi ?? "")) fail("missing OpenAPI 3.x version");
+  if (!/^3\./.test(doc.openapi ?? "")) fail("missing OpenAPI 3.x version");
   const documentedRoutes = new Set();
   for (const [path, item] of Object.entries(doc.paths ?? {})) {
     for (const [method, operation] of Object.entries(item)) {
@@ -120,9 +103,8 @@ function main() {
     }
   }
 
-  // --- excluded /auth/* routes must match auth.ts exactly ---
   const auth = read("apps/api/src/auth.ts");
-  const authServed = new Set([...auth.matchAll(/method === "([A-Z]+)" && path === "(\\/auth\\/[^"]+)"/g)].map((m) => m[1] + " " + m[2]));
+  const authServed = new Set([...auth.matchAll(/method === "([A-Z]+)" && path === "(\/auth\/[^"]+)"/g)].map((m) => m[1] + " " + m[2]));
   const excluded = new Set(doc["x-excluded-routes"]?.routes ?? []);
   const problems = [];
   for (const route of served) if (!documentedRoutes.has(route)) problems.push("served but not documented: " + route);
@@ -144,13 +126,13 @@ function main() {
   problems.push(...validateOpenApiContracts({
     errorCodesSource: read("apps/api/src/error-codes.ts"),
     docsApi: read("docs/api.md"),
-    emittedSources: collectTextFiles(join(root, "apps/api/src")) + "\\n" + collectTextFiles(join(root, "apps/api/test")),
+    emittedSources: collectTextFiles(join(root, "apps/api/src")) + "\n" + collectTextFiles(join(root, "apps/api/test")),
     openapi: doc,
     paginationRequirements,
     paginationDocFields: ["hasMore", "truncated", "total"],
     knownDrifts: KNOWN_DRIFTS,
   }));
-  if (problems.length) fail("\\n  " + problems.join("\\n  "));
+  if (problems.length) fail("\n  " + problems.join("\n  "));
   console.log("openapi ok: " + documentedRoutes.size + " documented routes match " + served.size + " served routes; " + excluded.size + " /auth/* routes excluded; error-code and pagination contracts checked");
 }
 
