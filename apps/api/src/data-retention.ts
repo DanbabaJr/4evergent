@@ -51,7 +51,8 @@ export async function sweepRetainedData(options: DataRetentionOptions): Promise<
   const spendingCutoff = spendingCutoffDate.toISOString().slice(0, 10);
   const executionCutoff = executionDays > 0 ? new Date(now - executionDays * 86_400_000).toISOString() : null;
   const activityCutoff = activityDays > 0 ? new Date(now - activityDays * 86_400_000).toISOString() : null;
-  const deadLetterCutoff = deadLetterDays > 0 ? new Date(now - deadLetterDays * 86_400_000).toISOString() : null;
+  const deadLetterCutoff = executionDays > 0 && deadLetterDays > 0
+    ? new Date(now - deadLetterDays * 86_400_000).toISOString() : null;
 
   const authSessionsRemoved = sessionDays > 0
     ? options.authModule?.sweepExpiredSessions(sessionCutoff, batchSize) ?? 0

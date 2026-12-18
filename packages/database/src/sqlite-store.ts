@@ -73,6 +73,7 @@ export class SQLiteActivityStore implements ActivityStore {
 
       CREATE INDEX IF NOT EXISTS idx_activities_agent ON activities(agent_id);
       CREATE INDEX IF NOT EXISTS idx_activities_status ON activities(status);
+      CREATE INDEX IF NOT EXISTS idx_activities_retention ON activities(status, updated_at);
       CREATE INDEX IF NOT EXISTS idx_activities_owner ON activities(owner_id);
       CREATE UNIQUE INDEX IF NOT EXISTS idx_activities_idempotency
         ON activities(owner_id, agent_id, idempotency_key)

@@ -345,6 +345,7 @@ export class SQLiteExecutionStore implements ExecutionStore {
       CREATE INDEX IF NOT EXISTS idx_executions_status ON executions(status);
       CREATE INDEX IF NOT EXISTS idx_executions_next_retry ON executions(next_retry_at);
       CREATE INDEX IF NOT EXISTS idx_executions_approval ON executions(approval_id);
+      CREATE INDEX IF NOT EXISTS idx_executions_retention ON executions(status, completed_at, updated_at);
     `);
     } catch (err) {
       throw new MigrationError("executions", null, err);
