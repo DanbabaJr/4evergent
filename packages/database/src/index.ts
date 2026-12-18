@@ -66,7 +66,7 @@ export interface ActivityStore {
   /** Remove at most `limit` rows with a UTC day earlier than cutoffDay. */
   sweepDailySpending(cutoffDay: string, limit?: number): Promise<number>;
   /** Delete at most limit terminal activities last updated before cutoff. */
-  sweepActivity(cutoff: string, limit?: number): Promise<number>;
+  sweepActivity?(cutoff: string, limit?: number): Promise<number>;
   close?(): void;
 }
 

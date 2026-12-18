@@ -3,7 +3,7 @@ import type { AuthModule } from "./auth.js";
 
 export interface DataRetentionOptions {
   store: Pick<ActivityStore, "sweepDailySpending" | "releaseExpiredIdempotencyKeys"> & Partial<Pick<ActivityStore, "sweepActivity">>;
-  executionStore?: Pick<ExecutionStore, "sweepExecutions">;
+  executionStore?: Partial<Pick<ExecutionStore, "sweepExecutions">>;
   approvalStore?: Pick<ApprovalStore, "sweepExpired"> | null;
   authModule?: Pick<AuthModule, "sweepExpiredSessions"> | null;
   now?: number;
@@ -59,7 +59,7 @@ export async function sweepRetainedData(options: DataRetentionOptions): Promise<
   const dailySpendingRemoved = spendingDays > 0
     ? await options.store.sweepDailySpending(spendingCutoff, batchSize)
     : 0;
-  const executionsRemoved = options.executionStore && (executionCutoff !== null || deadLetterCutoff !== null)
+  const executionsRemoved = options.executionStore?.sweepExecutions && (executionCutoff !== null || deadLetterCutoff !== null)
     ? await options.executionStore.sweepExecutions(executionCutoff, deadLetterCutoff, batchSize) : 0;
   const activitiesRemoved = activityCutoff !== null && options.store.sweepActivity
     ? await options.store.sweepActivity(activityCutoff, batchSize) : 0;
