@@ -43,7 +43,7 @@ import { createAuthModule } from "./auth.js";
 const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
 
 export function schedulerStartupMessage(enabled: boolean): string {
-  return enabled ? "Scheduler: enabled" : 'Scheduler: disabled (SCHEDULER_ENABLED is not "1" — schedules will not run)';
+  return enabled ? "scheduler: enabled" : 'scheduler: disabled (SCHEDULER_ENABLED is not "1" — schedules will not run)';
 }
 
 /**
