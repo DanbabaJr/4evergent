@@ -19,7 +19,7 @@ test("checker rejects a defined error code missing from the documentation table"
   const docsApi = ["### Error codes", "| Code | HTTP | Description |", "|---|---|---|", "", "---"].join("\n");
   const problems = validateOpenApiContracts({
     errorCodesSource: "export const API_ERRORS = { UNDOCUMENTED_CODE: { status: 500 } };",
-    docsApi, emittedSources: "apiError(res, \\"UNDOCUMENTED_CODE\\");",
+    docsApi, emittedSources: 'apiError(res, "UNDOCUMENTED_CODE");',
     openapi: emptyOpenApi, knownDrifts: noDrifts,
   });
   assert.ok(problems.some((problem) => problem.includes("missing from docs/api.md") && problem.includes("UNDOCUMENTED_CODE")));
