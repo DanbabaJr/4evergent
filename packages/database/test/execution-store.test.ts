@@ -632,10 +632,10 @@ test("retention sweep removes only terminal executions and retains dead letters 
     for (const status of ["submitted", "confirmed", "failed", "cancelled", "dead_letter", "queued", "executing", "requires_approval"] as ExecutionStatus[]) {
       await store.record(makeRecord({ id: status, status, createdAt: old, updatedAt: old, completedAt: old }));
     }
-    assert.equal(await store.sweepExecutions("2025-06-01T00:00:00.000Z", "2024-06-01T00:00:00.000Z", 500), 4);
+    assert.equal(await store.sweepExecutions!("2025-06-01T00:00:00.000Z", "2024-06-01T00:00:00.000Z", 500), 4);
     for (const status of ["submitted", "confirmed", "failed", "cancelled"]) assert.equal(await store.get(status), null);
     for (const status of ["dead_letter", "queued", "executing", "requires_approval"]) assert.ok(await store.get(status));
-    assert.equal(await store.sweepExecutions(null, "2025-06-01T00:00:00.000Z", 500), 1);
+    assert.equal(await store.sweepExecutions!(null, "2025-06-01T00:00:00.000Z", 500), 1);
     assert.equal(await store.get("dead_letter"), null);
   }
   memory.close?.(); sqlite.close?.();
