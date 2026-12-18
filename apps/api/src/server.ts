@@ -42,6 +42,10 @@ import { createAuthModule } from "./auth.js";
 
 const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
 
+export function schedulerStartupMessage(enabled: boolean): string {
+  return enabled ? "Scheduler: enabled" : 'Scheduler: disabled (SCHEDULER_ENABLED is not "1" — schedules will not run)';
+}
+
 /**
  * Stable anchor directory for relative DATABASE_PATH values: the repository root.
  * Works identically whether executed from `apps/api/src/server.ts` (tsx) or
@@ -438,6 +442,7 @@ async function main() {
   console.log(`[4evergent] Starting API server on ${host}:${port}`);
   console.log(`[4evergent] Version: ${API_VERSION}`);
   console.log(`[4evergent] Horizon: ${horizonUrl}`);
+  console.log(`[4evergent] ${schedulerStartupMessage(process.env.SCHEDULER_ENABLED === "1")}`);
   console.log(`[4evergent] Soroban RPC: ${sorobanRpcUrl}`);
   console.log(`[4evergent] Network: Testnet`);
   console.log(`[4evergent] Signer: ${signer.getAccountId().slice(0, 12)}...`);
