@@ -32,6 +32,7 @@ function collectTextFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) return collectTextFiles(path);
+    if (entry.name === "error-codes.ts") return [];
     return /\.(ts|tsx|js|mjs)$/.test(entry.name) ? [readFileSync(path, "utf8")] : [];
   }).join("\n");
 }
