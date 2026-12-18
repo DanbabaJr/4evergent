@@ -472,6 +472,12 @@ export class SQLiteActivityStore implements ActivityStore {
     return Number(result.changes);
   }
 
+  async sweepActivity(cutoff: string, limit = 500): Promise<number> {
+    if (!Number.isFinite(Date.parse(cutoff)) || !Number.isInteger(limit) || limit <= 0) return 0;
+    const result = this.db.prepare("DELETE FROM activities WHERE rowid IN (SELECT rowid FROM activities WHERE status IN ('rejected', 'submitted', 'failed') AND updated_at < ? ORDER BY updated_at ASC LIMIT ?)").run(cutoff, limit);
+    return Number(result.changes);
+  }
+
   async update(id: string, patch: Partial<ActivityRecord>): Promise<ActivityRecord | null> {
     const existing = await this.get(id);
     if (!existing) return null;
