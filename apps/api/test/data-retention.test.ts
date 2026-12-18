@@ -101,7 +101,7 @@ test("Data retention: no window, no key release (#109)", async () => {
 });
 
 
-test("Data retention: applies separate execution, activity, and dead-letter windows", async () => {
+test("Data retention: uses independent execution, activity, and dead-letter cutoffs", async () => {
   const now = Date.parse("2026-01-15T12:00:00.000Z");
   let executionArgs: unknown[] = []; let activityCutoff = "";
   const result = await sweepRetainedData({
