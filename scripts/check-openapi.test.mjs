@@ -9,7 +9,7 @@ const tick = String.fromCharCode(96);
 test("checker rejects a documented error code that no handler or test emits", () => {
   const docsApi = ["### Error codes", "| Code | HTTP | Description |", "|---|---|---|", "| " + tick + "DEAD_CODE" + tick + " | 409 | old |", "", "---"].join("\n");
   const problems = validateOpenApiContracts({
-    errorCodesSource: "export const API_ERRORS = {\\n  DEAD_CODE: { status: 409 },\\n};",
+    errorCodesSource: "export const API_ERRORS = {\n  DEAD_CODE: { status: 409 },\n};",
     docsApi, emittedSources: "", openapi: emptyOpenApi, knownDrifts: noDrifts,
   });
   assert.ok(problems.some((problem) => problem.includes("never emitted") && problem.includes("DEAD_CODE")));
@@ -18,7 +18,7 @@ test("checker rejects a documented error code that no handler or test emits", ()
 test("checker rejects a defined error code missing from the documentation table", () => {
   const docsApi = ["### Error codes", "| Code | HTTP | Description |", "|---|---|---|", "", "---"].join("\n");
   const problems = validateOpenApiContracts({
-    errorCodesSource: "export const API_ERRORS = {\\n  UNDOCUMENTED_CODE: { status: 500 },\\n};",
+    errorCodesSource: "export const API_ERRORS = {\n  UNDOCUMENTED_CODE: { status: 500 },\n};",
     docsApi, emittedSources: 'apiError(res, "UNDOCUMENTED_CODE");',
     openapi: emptyOpenApi, knownDrifts: noDrifts,
   });
