@@ -95,15 +95,16 @@ test("POST /agents/:id/schedules — XLM without assetDetails still returns 201"
 });
 
 
+
 test("schedule creation warns when the scheduler is disabled", async () => {
-  const { startServer, apiFetch } = await import("./helpers.js");
-  const server = await startServer();
+  const { baseUrl, close } = await startServer({ scheduleStore: new InMemoryScheduleStore(), deferExecution: true });
   try {
-    const response = await apiFetch(server.baseUrl + "/agents/test-agent/schedules", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ intent: { type: "payment", asset: "XLM", destination: "GDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", amount: "1", reason: "test" }, scheduleExpression: "0 0 * * *", timezone: "UTC" }),
-    });
-    assert.equal(response.status, 201);
-    const body = await response.json() as any; assert.match(body.warning, /scheduler is disabled/i);
-  } finally { await server.close(); }
+    const res = await createSchedule(baseUrl, "test-agent", scheduleBody({
+      type: "payment", asset: "XLM", destination: VALID_DESTINATION, amount: "1", reason: "test",
+    }));
+    assert.equal(res.status, 201);
+    assert.match(res.body.warning, /scheduler is disabled/i);
+  } finally {
+    await close();
+  }
 });
